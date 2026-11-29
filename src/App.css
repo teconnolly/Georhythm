@@ -37,8 +37,22 @@
 
 .brand-lockup {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-text {
+  display: flex;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+.brand-mark {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .brand {
@@ -764,7 +778,12 @@
   }
 
   .brand {
-    font-size: 2.5rem;
+    font-size: 2.1rem;
+  }
+
+  .brand-mark {
+    width: 44px;
+    height: 44px;
   }
 
   .viz-wrap {

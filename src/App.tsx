@@ -111,8 +111,11 @@ export default function App() {
 
       <header className="topbar">
         <div className="brand-lockup">
-          <span className="brand">Georhythm</span>
-          <span className="brand-tag">Geometric rhythm metronome</span>
+          <img className="brand-mark" src="/icon.svg" alt="" width="56" height="56" />
+          <div className="brand-text">
+            <span className="brand">Georhythm</span>
+            <span className="brand-tag">Geometric rhythm metronome</span>
+          </div>
         </div>
         <nav className="tabs" aria-label="Primary">
           <button
