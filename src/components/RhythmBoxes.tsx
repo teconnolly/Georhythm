@@ -156,7 +156,7 @@ function clamp(n: number, lo: number, hi: number) {
 }
 
 function layerColor(i: number) {
-  return ['#c4a574', '#3d8b8b', '#d4785a', '#7a9e7e'][i % 4];
+  return ['#ffffff', '#b5b5b5', '#6e6e6e', '#e4e4e4'][i % 4];
 }
 
 function arraysEqual(a: number[], b: number[]) {

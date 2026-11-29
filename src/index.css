@@ -1,16 +1,25 @@
+@font-face {
+  font-family: 'Archivo Black';
+  src: url('/fonts/ArchivoBlack-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --ink: #f4ecdc;
-  --muted: rgba(244, 236, 220, 0.55);
-  --stroke: rgba(244, 236, 220, 0.12);
-  --font-display: 'Syne', sans-serif;
-  --font-body: 'Manrope', sans-serif;
+  --ink: #ffffff;
+  --muted: rgba(255, 255, 255, 0.48);
+  --stroke: rgba(255, 255, 255, 0.22);
+  --font-display: 'Archivo Black', 'Arial Black', Impact, sans-serif;
+  --font-body: 'Archivo Black', 'Arial Black', Impact, sans-serif;
   color-scheme: dark;
   font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.45;
-  font-weight: 450;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--ink);
-  background: #0b0d12;
+  background: #000;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -42,10 +51,10 @@ input {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid rgba(196, 165, 116, 0.7);
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgba(196, 165, 116, 0.35);
+  background: rgba(255, 255, 255, 0.35);
 }
