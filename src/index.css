@@ -1,0 +1,51 @@
+:root {
+  --ink: #f4ecdc;
+  --muted: rgba(244, 236, 220, 0.55);
+  --stroke: rgba(244, 236, 220, 0.12);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+  color-scheme: dark;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 450;
+  color: var(--ink);
+  background: #0b0d12;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid rgba(196, 165, 116, 0.7);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(196, 165, 116, 0.35);
+}
