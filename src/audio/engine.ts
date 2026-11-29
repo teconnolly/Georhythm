@@ -1,3 +1,14 @@
+export const SOUNDS = [
+  { id: 'click', label: 'Click' },
+  { id: 'beep', label: 'Beep' },
+  { id: 'wood', label: 'Wood' },
+  { id: 'cowbell', label: 'Cowbell' },
+  { id: 'rim', label: 'Rim' },
+  { id: 'clave', label: 'Clave' },
+] as const;
+
+export type SoundId = (typeof SOUNDS)[number]['id'];
+
 const LAYER_FREQS = [880, 660, 520, 440];
 const LAYER_GAINS = [0.22, 0.18, 0.15, 0.13];
 
@@ -21,6 +32,8 @@ export class RhythmEngine {
   private subdivision = 4;
   private patternIndex = 0;
   private pulseIndex = 0;
+  private sound: SoundId = 'click';
+  private noiseBuffer: AudioBuffer | null = null;
 
   async ensure() {
     if (!this.ctx) {
@@ -36,6 +49,10 @@ export class RhythmEngine {
   setVolume(v: number) {
     this.volume = Math.max(0, Math.min(1, v));
     if (this.master) this.master.gain.value = this.volume;
+  }
+
+  setSound(id: SoundId) {
+    this.sound = id;
   }
 
   setOnTick(cb: ((phase: number) => void) | null) {
@@ -186,23 +203,86 @@ export class RhythmEngine {
 
   private playClick(time: number, layer: number, accent: boolean, gainMul = 1) {
     if (!this.ctx || !this.master) return;
+    const freq = LAYER_FREQS[layer % LAYER_FREQS.length] * (accent ? 1 : 0.72);
+    const peak =
+      LAYER_GAINS[layer % LAYER_GAINS.length] * gainMul * (accent ? 1.2 : 0.55);
+
+    switch (this.sound) {
+      case 'beep':
+        this.tone(time, freq, 'sine', peak, accent ? 0.12 : 0.07);
+        break;
+      case 'wood':
+        this.tone(time, freq * 1.8, 'sine', peak * 1.1, accent ? 0.09 : 0.05, freq * 0.45);
+        break;
+      case 'cowbell':
+        this.tone(time, freq * 0.62, 'square', peak * 0.45, accent ? 0.16 : 0.08);
+        this.tone(time, freq * 0.93, 'square', peak * 0.28, accent ? 0.14 : 0.07);
+        break;
+      case 'rim':
+        this.burst(time, peak * 1.1, accent ? 0.03 : 0.018, 2800);
+        this.tone(time, freq * 2.1, 'triangle', peak * 0.35, 0.04);
+        break;
+      case 'clave':
+        this.tone(time, freq * 1.15, 'sine', peak, accent ? 0.07 : 0.04);
+        this.tone(time, freq * 2.4, 'sine', peak * 0.35, accent ? 0.05 : 0.03);
+        break;
+      default:
+        this.burst(time, peak, accent ? 0.045 : 0.028, 900);
+        this.tone(time, freq * 1.4, 'triangle', peak * 0.45, accent ? 0.06 : 0.035);
+        break;
+    }
+  }
+
+  private tone(
+    time: number,
+    freq: number,
+    type: OscillatorType,
+    peak: number,
+    dur: number,
+    slideTo?: number,
+  ) {
+    if (!this.ctx || !this.master) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    const freq = LAYER_FREQS[layer % LAYER_FREQS.length] * (accent ? 1 : 0.78);
-    const base =
-      LAYER_GAINS[layer % LAYER_GAINS.length] * gainMul * (accent ? 1.15 : 0.65);
-
-    osc.type = accent ? 'square' : 'triangle';
+    osc.type = type;
     osc.frequency.setValueAtTime(freq, time);
-
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), time + dur);
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, base), time + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + (accent ? 0.09 : 0.055));
-
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), time + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
     osc.connect(gain);
     gain.connect(this.master);
     osc.start(time);
-    osc.stop(time + 0.12);
+    osc.stop(time + dur + 0.02);
+  }
+
+  private burst(time: number, peak: number, dur: number, highpass: number) {
+    if (!this.ctx || !this.master) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise();
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = highpass;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), time + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    src.start(time);
+    src.stop(time + dur + 0.01);
+  }
+
+  private noise() {
+    if (!this.ctx) throw new Error('audio');
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const length = Math.floor(this.ctx.sampleRate * 0.2);
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    this.noiseBuffer = buffer;
+    return buffer;
   }
 
   private gcd(a: number, b: number): number {

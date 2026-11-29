@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { engine } from './audio/engine';
+import { engine, type SoundId } from './audio/engine';
 import { GeometricViz } from './components/GeometricViz';
 import { RhythmBoxes } from './components/RhythmBoxes';
 import { TempoControls } from './components/TempoControls';
@@ -13,6 +13,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('geo');
   const [bpm, setBpm] = useState(108);
   const [volume, setVolume] = useState(0.7);
+  const [sound, setSound] = useState<SoundId>('click');
   const [playing, setPlaying] = useState(false);
   const [mode, setMode] = useState<'polyrhythm' | 'polymeter'>('polyrhythm');
   const [layers, setLayers] = useState<number[]>([3, 2]);
@@ -36,6 +37,10 @@ export default function App() {
   useEffect(() => {
     engine.setVolume(volume);
   }, [volume]);
+
+  useEffect(() => {
+    engine.setSound(sound);
+  }, [sound]);
 
   useEffect(() => {
     engine.setOnTick((p) => setPhase(p));
@@ -106,7 +111,7 @@ export default function App() {
 
       <header className="topbar">
         <div className="brand-lockup">
-          <span className="brand">Cycle</span>
+          <span className="brand">Georhythm</span>
           <span className="brand-tag">Geometric rhythm metronome</span>
         </div>
         <nav className="tabs" aria-label="Primary">
@@ -136,6 +141,8 @@ export default function App() {
             onToggle={togglePlay}
             volume={volume}
             onVolume={handleVolume}
+            sound={sound}
+            onSound={setSound}
           />
           {tab === 'geo' && (
             <RhythmBoxes
@@ -196,7 +203,7 @@ export default function App() {
                   <li key={i}>
                     <span
                       className="swatch"
-                      style={{ background: ['#c4a574', '#3d8b8b', '#d4785a', '#7a9e7e'][i] }}
+                      style={{ background: ['#fff', '#b5b5b5', '#6e6e6e', '#e4e4e4'][i] }}
                     />
                     Layer {String.fromCharCode(65 + i)} — {n}{' '}
                     {mode === 'polyrhythm' ? 'hits / cycle' : `pulse meter`}
@@ -204,8 +211,8 @@ export default function App() {
                 ))}
               </ul>
               <p className="legend-note">
-                Divisions from 1–21. Add up to four simultaneous layers. Brass is primary;
-                teal, coral, and moss follow.
+                Divisions from 1–21. Add up to four simultaneous layers. White is primary;
+                lighter to darker grays follow.
               </p>
               <div className="lcm-note">
                 {mode === 'polymeter' && layers.length >= 2 && (

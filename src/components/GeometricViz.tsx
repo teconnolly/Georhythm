@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const LAYER_COLORS = ['#c4a574', '#3d8b8b', '#d4785a', '#7a9e7e'];
+const LAYER_COLORS = ['#ffffff', '#b5b5b5', '#6e6e6e', '#e4e4e4'];
 
 type Props = {
   layers: number[];
@@ -87,8 +87,8 @@ export function GeometricViz({
       >
         <defs>
           <radialGradient id="viz-glow" cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stopColor="rgba(196,165,116,0.18)" />
-            <stop offset="55%" stopColor="rgba(61,139,139,0.06)" />
+            <stop offset="0%" stopColor="rgba(255,255,255,0.08)" />
+            <stop offset="55%" stopColor="rgba(255,255,255,0.02)" />
             <stop offset="100%" stopColor="rgba(0,0,0,0)" />
           </radialGradient>
           <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
@@ -108,7 +108,7 @@ export function GeometricViz({
           cy={cy}
           r={sweepR + 8}
           fill="none"
-          stroke="rgba(244,236,220,0.08)"
+          stroke="rgba(255,255,255,0.16)"
           strokeWidth="1"
         />
 
@@ -265,20 +265,20 @@ export function GeometricViz({
             y1={cy}
             x2={cx}
             y2={cy - sweepR}
-            stroke="rgba(244,236,220,0.55)"
+            stroke="rgba(255,255,255,0.85)"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
-          <circle cx={cx} cy={cy - sweepR} r={4} fill="#f4ecdc" opacity={0.9} />
+          <circle cx={cx} cy={cy - sweepR} r={4} fill="#fff" opacity={0.95} />
         </g>
 
         {/* Center hub */}
-        <circle cx={cx} cy={cy} r={18} fill="#12151c" stroke="rgba(196,165,116,0.5)" />
+        <circle cx={cx} cy={cy} r={18} fill="#000" stroke="rgba(255,255,255,0.7)" />
         <circle
           cx={cx}
           cy={cy}
           r={6}
-          fill={playing ? '#c4a574' : 'rgba(196,165,116,0.35)'}
+          fill={playing ? '#fff' : 'rgba(255,255,255,0.35)'}
           className={playing ? 'hub-pulse' : undefined}
         />
       </svg>

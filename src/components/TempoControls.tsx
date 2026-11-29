@@ -1,3 +1,5 @@
+import { SOUNDS, type SoundId } from '../audio/engine';
+
 type Props = {
   bpm: number;
   onBpm: (n: number) => void;
@@ -5,6 +7,8 @@ type Props = {
   onToggle: () => void;
   volume: number;
   onVolume: (n: number) => void;
+  sound: SoundId;
+  onSound: (id: SoundId) => void;
 };
 
 export function TempoControls({
@@ -14,6 +18,8 @@ export function TempoControls({
   onToggle,
   volume,
   onVolume,
+  sound,
+  onSound,
 }: Props) {
   return (
     <div className="tempo-panel">
@@ -76,6 +82,23 @@ export function TempoControls({
           <button type="button" onClick={() => onBpm(clamp(bpm + 5, 40, 240))} aria-label="Increase tempo by 5">
             +5
           </button>
+        </div>
+      </div>
+
+      <div className="sound-block">
+        <span className="field-label">Sound</span>
+        <div className="sound-row" role="group" aria-label="Metronome sound">
+          {SOUNDS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={sound === s.id ? 'sound-btn active' : 'sound-btn'}
+              aria-pressed={sound === s.id}
+              onClick={() => onSound(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       </div>
 
