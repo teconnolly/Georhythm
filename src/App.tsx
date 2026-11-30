@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { engine, type SoundId } from './audio/engine';
 import { GeometricViz } from './components/GeometricViz';
+import {
+  IndependenceRail,
+  IndependenceStage,
+  type StaffPattern,
+} from './components/Independence';
 import { RhythmBoxes } from './components/RhythmBoxes';
 import { TempoControls } from './components/TempoControls';
 import { WorldRhythms } from './components/WorldRhythms';
 import { WORLD_RHYTHMS, type WorldRhythm } from './data/worldRhythms';
 import './App.css';
 
-type Tab = 'geo' | 'world';
+type Tab = 'geo' | 'world' | 'indep';
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('geo');
@@ -18,16 +23,26 @@ export default function App() {
   const [mode, setMode] = useState<'polyrhythm' | 'polymeter'>('polyrhythm');
   const [layers, setLayers] = useState<number[]>([3, 2]);
   const [phase, setPhase] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   const [worldId, setWorldId] = useState<string | null>(null);
   const [worldRhythm, setWorldRhythm] = useState<WorldRhythm | null>(null);
+  const [staffs, setStaffs] = useState<StaffPattern[]>([
+    { id: 's1', upper: 3, lower: 4 },
+    { id: 's2', upper: 5, lower: 7 },
+  ]);
+  const [staffId, setStaffId] = useState('s1');
+  const staffSeq = useRef(3);
 
   const applyRhythm = useCallback(() => {
     if (tab === 'world' && worldRhythm) {
       engine.configurePattern(bpm, worldRhythm.steps, worldRhythm.subdivision);
+    } else if (tab === 'indep') {
+      const staff = staffs.find((s) => s.id === staffId) ?? staffs[0];
+      if (staff) engine.configurePolyrhythm(bpm, [staff.upper, staff.lower], 'polyrhythm');
     } else {
       engine.configurePolyrhythm(bpm, layers, mode);
     }
-  }, [bpm, tab, worldRhythm, layers, mode]);
+  }, [bpm, tab, worldRhythm, layers, mode, staffs, staffId]);
 
   useEffect(() => {
     applyRhythm();
@@ -43,7 +58,10 @@ export default function App() {
   }, [sound]);
 
   useEffect(() => {
-    engine.setOnTick((p) => setPhase(p));
+    engine.setOnTick((p, e) => {
+      setPhase(p);
+      setElapsed(e);
+    });
     return () => {
       engine.setOnTick(null);
       engine.stop();
@@ -57,6 +75,7 @@ export default function App() {
       engine.stop();
       setPlaying(false);
       setPhase(0);
+      setElapsed(0);
     } else {
       await engine.start();
       setPlaying(true);
@@ -83,6 +102,7 @@ export default function App() {
       engine.stop();
       setPlaying(false);
       setPhase(0);
+      setElapsed(0);
     }
     setTab(next);
     if (next === 'world' && !worldRhythm) {
@@ -97,6 +117,7 @@ export default function App() {
     tab === 'world' && worldRhythm ? [worldRhythm.steps.length] : layers;
   const vizPattern =
     tab === 'world' && worldRhythm ? worldRhythm.steps : null;
+  const sounding = staffs.find((s) => s.id === staffId) ?? staffs[0];
   const vizMode = tab === 'world' ? 'polyrhythm' : mode;
   const vizLabel =
     tab === 'world' && worldRhythm
@@ -132,6 +153,13 @@ export default function App() {
           >
             World Rhythms
           </button>
+          <button
+            type="button"
+            className={tab === 'indep' ? 'tab active' : 'tab'}
+            onClick={() => switchTab('indep')}
+          >
+            Independence
+          </button>
         </nav>
       </header>
 
@@ -155,6 +183,21 @@ export default function App() {
               onLayers={setLayers}
             />
           )}
+          {tab === 'indep' && (
+            <div className="world-selected">
+              <span className="field-label">Now sounding</span>
+              {sounding ? (
+                <>
+                  <strong>
+                    {sounding.upper}:{sounding.lower}
+                  </strong>
+                  <span>Upper and lower counts share one bar.</span>
+                </>
+              ) : (
+                <span className="muted">Add a staff to begin.</span>
+              )}
+            </div>
+          )}
           {tab === 'world' && (
             <div className="world-selected">
               <span className="field-label">Now loaded</span>
@@ -173,7 +216,28 @@ export default function App() {
           )}
         </aside>
 
-        <section className="viz-stage">
+        <section className={tab === 'indep' ? 'viz-stage indep-stage' : 'viz-stage'}>
+          {tab === 'indep' ? (
+            <IndependenceStage
+              staffs={staffs}
+              selectedId={staffId}
+              elapsed={playing ? elapsed : 0}
+              bpm={bpm}
+              playing={playing}
+              onSelect={setStaffId}
+              onChange={(id, upper, lower) => {
+                setStaffs((list) =>
+                  list.map((s) => (s.id === id ? { ...s, upper, lower } : s)),
+                );
+              }}
+              onRemove={(id) => {
+                const next = staffs.filter((s) => s.id !== id);
+                setStaffs(next);
+                if (id === staffId) setStaffId(next[0]?.id ?? '');
+              }}
+            />
+          ) : (
+          <>
           <GeometricViz
             layers={vizLayers}
             phase={phase}
@@ -193,10 +257,28 @@ export default function App() {
                   : 'Shared pulse, independent meters. Accents sit on each layer’s meter until the LCM.'}
             </p>
           </div>
+          </>
+          )}
         </section>
 
         <aside className="rail rail-right">
-          {tab === 'world' ? (
+          {tab === 'indep' ? (
+            <IndependenceRail
+              staffs={staffs}
+              selectedId={staffId}
+              onAdd={() => {
+                if (staffs.length >= 6) return;
+                const id = `s${staffSeq.current++}`;
+                setStaffs((list) => [...list, { id, upper: 4, lower: 5 }]);
+                setStaffId(id);
+              }}
+              onApplyPreset={(upper, lower) => {
+                setStaffs((list) =>
+                  list.map((s) => (s.id === staffId ? { ...s, upper, lower } : s)),
+                );
+              }}
+            />
+          ) : tab === 'world' ? (
             <WorldRhythms selectedId={worldId} onSelect={handleSelectWorld} />
           ) : (
             <div className="legend-panel">
