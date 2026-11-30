@@ -29,6 +29,7 @@ export class RhythmEngine {
   private layers: number[] = [3, 2];
   private mode: 'polyrhythm' | 'polymeter' = 'polyrhythm';
   private pattern: number[] | null = null;
+  private duo: { upper: number[]; lower: number[] } | null = null;
   private subdivision = 4;
   private patternIndex = 0;
   private pulseIndex = 0;
@@ -64,6 +65,7 @@ export class RhythmEngine {
     this.layers = layers.filter((n) => n >= 1 && n <= 21);
     this.mode = mode;
     this.pattern = null;
+    this.duo = null;
   }
 
   configurePattern(bpm: number, steps: number[], subdivision: number) {
@@ -71,6 +73,16 @@ export class RhythmEngine {
     this.pattern = steps;
     this.subdivision = Math.max(1, subdivision);
     this.layers = [steps.length];
+    this.mode = 'polyrhythm';
+    this.duo = null;
+  }
+
+  /** Two voices in one bar. Step values: 0 rest, 1 note, 2 accent. */
+  configureIndependence(bpm: number, upper: number[], lower: number[]) {
+    this.bpm = bpm;
+    this.duo = { upper: upper.slice(), lower: lower.slice() };
+    this.pattern = null;
+    this.layers = [Math.max(1, upper.length), Math.max(1, lower.length)];
     this.mode = 'polyrhythm';
   }
 
@@ -114,6 +126,9 @@ export class RhythmEngine {
   }
 
   getCycleDuration(): number {
+    if (this.duo) {
+      return (60 / this.bpm) * Math.max(1, this.duo.upper.length);
+    }
     if (this.pattern) {
       return (this.pattern.length * 60) / this.bpm / this.subdivision;
     }
@@ -143,7 +158,9 @@ export class RhythmEngine {
   private scheduler() {
     if (!this.ctx || !this.playing) return;
     while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAhead) {
-      if (this.pattern) {
+      if (this.duo) {
+        this.scheduleDuo(this.nextNoteTime);
+      } else if (this.pattern) {
         this.schedulePatternHit(this.nextNoteTime);
       } else if (this.mode === 'polymeter') {
         this.schedulePolymeter(this.nextNoteTime);
@@ -151,6 +168,23 @@ export class RhythmEngine {
         this.schedulePolyrhythm(this.nextNoteTime);
       }
     }
+  }
+
+  private scheduleDuo(start: number) {
+    if (!this.duo) return;
+    const cycleDur = (60 / this.bpm) * Math.max(1, this.duo.upper.length);
+    this.playVoice(start, cycleDur, this.duo.upper, 0);
+    this.playVoice(start, cycleDur, this.duo.lower, 1);
+    this.nextNoteTime = start + cycleDur;
+  }
+
+  private playVoice(start: number, cycleDur: number, steps: number[], layer: number) {
+    if (steps.length === 0) return;
+    const step = cycleDur / steps.length;
+    steps.forEach((val, i) => {
+      if (val <= 0) return;
+      this.playClick(start + i * step, layer, val >= 2, val >= 2 ? 1.15 : 0.8);
+    });
   }
 
   private schedulePolyrhythm(start: number) {
