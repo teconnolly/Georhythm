@@ -22,7 +22,7 @@ export class RhythmEngine {
   private volume = 0.7;
   private scheduleAhead = 0.12;
   private lookaheadMs = 25;
-  private onTick: ((phase: number) => void) | null = null;
+  private onTick: ((phase: number, elapsed: number) => void) | null = null;
   private phaseRaf: number | null = null;
 
   private bpm = 120;
@@ -55,7 +55,7 @@ export class RhythmEngine {
     this.sound = id;
   }
 
-  setOnTick(cb: ((phase: number) => void) | null) {
+  setOnTick(cb: ((phase: number, elapsed: number) => void) | null) {
     this.onTick = cb;
   }
 
@@ -101,7 +101,7 @@ export class RhythmEngine {
       cancelAnimationFrame(this.phaseRaf);
       this.phaseRaf = null;
     }
-    this.onTick?.(0);
+    this.onTick?.(0, 0);
   }
 
   /** Soft-restart timing origin so tempo/layer edits stay aligned while playing */
@@ -126,7 +126,8 @@ export class RhythmEngine {
   private animatePhase() {
     const loop = () => {
       if (!this.playing || !this.ctx) return;
-      this.onTick?.(this.computePhase(this.ctx.currentTime));
+      const elapsed = Math.max(0, this.ctx.currentTime - this.originTime);
+      this.onTick?.(this.computePhase(this.ctx.currentTime), elapsed);
       this.phaseRaf = requestAnimationFrame(loop);
     };
     this.phaseRaf = requestAnimationFrame(loop);
