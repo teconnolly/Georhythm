@@ -4,6 +4,10 @@ import { GeometricViz } from './components/GeometricViz';
 import {
   IndependenceRail,
   IndependenceStage,
+  fitRhythm,
+  makeStaff,
+  nextStep,
+  rhythmShape,
   type StaffPattern,
 } from './components/Independence';
 import { RhythmBoxes } from './components/RhythmBoxes';
@@ -27,8 +31,8 @@ export default function App() {
   const [worldId, setWorldId] = useState<string | null>(null);
   const [worldRhythm, setWorldRhythm] = useState<WorldRhythm | null>(null);
   const [staffs, setStaffs] = useState<StaffPattern[]>([
-    { id: 's1', upper: 3, lower: 4 },
-    { id: 's2', upper: 5, lower: 7 },
+    makeStaff('s1', 3, 4),
+    makeStaff('s2', 5, 7),
   ]);
   const [staffId, setStaffId] = useState('s1');
   const staffSeq = useRef(3);
@@ -38,7 +42,13 @@ export default function App() {
       engine.configurePattern(bpm, worldRhythm.steps, worldRhythm.subdivision);
     } else if (tab === 'indep') {
       const staff = staffs.find((s) => s.id === staffId) ?? staffs[0];
-      if (staff) engine.configurePolyrhythm(bpm, [staff.upper, staff.lower], 'polyrhythm');
+      if (staff) {
+        engine.configureIndependence(
+          bpm,
+          fitRhythm(staff.upperRhythm, staff.upper),
+          fitRhythm(staff.lowerRhythm, staff.lower),
+        );
+      }
     } else {
       engine.configurePolyrhythm(bpm, layers, mode);
     }
@@ -227,7 +237,30 @@ export default function App() {
               onSelect={setStaffId}
               onChange={(id, upper, lower) => {
                 setStaffs((list) =>
-                  list.map((s) => (s.id === id ? { ...s, upper, lower } : s)),
+                  list.map((s) =>
+                    s.id === id
+                      ? {
+                          ...s,
+                          upper,
+                          lower,
+                          upperRhythm: fitRhythm(s.upperRhythm, upper),
+                          lowerRhythm: fitRhythm(s.lowerRhythm, lower),
+                        }
+                      : s,
+                  ),
+                );
+              }}
+              onToggle={(id, voice, index) => {
+                setStaffId(id);
+                setStaffs((list) =>
+                  list.map((s) => {
+                    if (s.id !== id) return s;
+                    const key = voice === 'upper' ? 'upperRhythm' : 'lowerRhythm';
+                    const count = voice === 'upper' ? s.upper : s.lower;
+                    const rhythm = fitRhythm(s[key], count);
+                    rhythm[index] = nextStep(rhythm[index]);
+                    return { ...s, [key]: rhythm };
+                  }),
                 );
               }}
               onRemove={(id) => {
@@ -269,12 +302,32 @@ export default function App() {
               onAdd={() => {
                 if (staffs.length >= 6) return;
                 const id = `s${staffSeq.current++}`;
-                setStaffs((list) => [...list, { id, upper: 4, lower: 5 }]);
+                setStaffs((list) => [...list, makeStaff(id, 4, 5)]);
                 setStaffId(id);
               }}
               onApplyPreset={(upper, lower) => {
                 setStaffs((list) =>
-                  list.map((s) => (s.id === staffId ? { ...s, upper, lower } : s)),
+                  list.map((s) =>
+                    s.id === staffId
+                      ? {
+                          ...s,
+                          upper,
+                          lower,
+                          upperRhythm: fitRhythm(s.upperRhythm, upper),
+                          lowerRhythm: fitRhythm(s.lowerRhythm, lower),
+                        }
+                      : s,
+                  ),
+                );
+              }}
+              onShape={(voice, shape) => {
+                setStaffs((list) =>
+                  list.map((s) => {
+                    if (s.id !== staffId) return s;
+                    return voice === 'upper'
+                      ? { ...s, upperRhythm: rhythmShape(s.upper, shape) }
+                      : { ...s, lowerRhythm: rhythmShape(s.lower, shape) };
+                  }),
                 );
               }}
             />
